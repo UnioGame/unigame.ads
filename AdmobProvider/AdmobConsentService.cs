@@ -22,11 +22,11 @@ namespace UniGame.Ads.Runtime
         private bool _updateConsentInfoStarted;
         private bool _updateConsentInfoCompleted;
         private bool _consentInfoUpdated;
-#if ADMOB_ENABLED && (UNITY_ANDROID || UNITY_IOS) && GAME_DEBUG
+#if ADMOB_ENABLED && (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR && !DEVELOPMENT_BUILD && GAME_DEBUG
         private static bool _debugConsentStateReset;
 #endif
 
-#if ADMOB_ENABLED && (UNITY_ANDROID || UNITY_IOS)
+#if ADMOB_ENABLED && (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR && !DEVELOPMENT_BUILD
         public bool CanRequestAds => _canRequestAds.Value;
 #else
         public bool CanRequestAds => true;
@@ -40,7 +40,7 @@ namespace UniGame.Ads.Runtime
 
         public async UniTask UpdateConsentInfoAsync()
         {
-#if ADMOB_ENABLED && (UNITY_ANDROID || UNITY_IOS)
+#if ADMOB_ENABLED && (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR && !DEVELOPMENT_BUILD
             if (_updateConsentInfoCompleted)
                 return;
 
@@ -64,14 +64,14 @@ namespace UniGame.Ads.Runtime
 #else
             _privacyOptionsRequired.Value = false;
             _canRequestAds.Value = true;
-            Log($"consent update skipped on unsupported platform: platform={Application.platform}");
+            Log($"consent update skipped (editor/development/unsupported platform): platform={Application.platform}");
             await UniTask.CompletedTask;
 #endif
         }
 
         public async UniTask ShowConsentFormAsync()
         {
-#if ADMOB_ENABLED && (UNITY_ANDROID || UNITY_IOS)
+#if ADMOB_ENABLED && (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR && !DEVELOPMENT_BUILD
             await UpdateConsentInfoAsync();
 
             if (!_consentInfoUpdated)
@@ -92,26 +92,28 @@ namespace UniGame.Ads.Runtime
             Log($"consent form flow completed: canRequestAds={CanRequestAds}, " +
                 $"privacyOptionsRequired={PrivacyOptionsRequired}");
 #else
+            _privacyOptionsRequired.Value = false;
+            _canRequestAds.Value = true;
             await UniTask.CompletedTask;
 #endif
         }
 
         public async UniTask GatherConsentAsync()
         {
-#if ADMOB_ENABLED && (UNITY_ANDROID || UNITY_IOS)
+#if ADMOB_ENABLED && (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR && !DEVELOPMENT_BUILD
             await UpdateConsentInfoAsync();
             await ShowConsentFormAsync();
 #else
             _privacyOptionsRequired.Value = false;
             _canRequestAds.Value = true;
-            Log($"consent flow skipped on unsupported platform: platform={Application.platform}");
+            Log($"consent flow skipped (editor/development/unsupported platform): platform={Application.platform}");
             await UniTask.CompletedTask;
 #endif
         }
 
         private async UniTask UpdateConsentInfoInternalAsync()
         {
-#if ADMOB_ENABLED && (UNITY_ANDROID || UNITY_IOS)
+#if ADMOB_ENABLED && (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR && !DEVELOPMENT_BUILD
             await UniTask.SwitchToMainThread();
             Log($"consent update started: platform={Application.platform}");
 
@@ -133,8 +135,8 @@ namespace UniGame.Ads.Runtime
 
         public async UniTask ShowPrivacyOptionsFormAsync()
         {
-#if UNITY_EDITOR
-            Log("privacy options form is not opened in Editor. Test this flow on a real Android or iOS device.");
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            Log("privacy options form is skipped in Editor/Development build. Test this flow on a release Android or iOS device.");
             await UniTask.CompletedTask;
             return;
 #elif ADMOB_ENABLED && (UNITY_ANDROID || UNITY_IOS)
@@ -175,7 +177,7 @@ namespace UniGame.Ads.Runtime
             GameLog.LogError($"{LogTag} {message}");
         }
 
-#if ADMOB_ENABLED && (UNITY_ANDROID || UNITY_IOS)
+#if ADMOB_ENABLED && (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR && !DEVELOPMENT_BUILD
         private static ConsentRequestParameters CreateRequestParameters()
         {
 #if GAME_DEBUG
